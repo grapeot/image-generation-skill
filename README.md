@@ -83,7 +83,9 @@ generate-image -p "Wide banner" -o banner.jpg --size 4K --aspect-ratio 16:9
 generate-image --upscale -i small.jpg -o big.jpg
 ```
 
-Supported model aliases are `gemini-flash`, `gemini-pro`, `gpt-image-2`, `gpt-image-2.5-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2.6-sunburst`, and `gpt-image-2.6-flare`. Exact model IDs currently accepted by the CLI are `gemini-3.1-flash-image-preview`, `gemini-3-pro-image-preview`, and the same five GPT Image IDs. GPT Image 2.6 is the recommended OpenAI generation; `--complexity low|medium|high` sets how much it plans before rendering (provider default `high`, use `low` for focused edits). OpenAI image editing accepts multiple repeatable `-i` inputs.
+`gemini-flash` now uses [Nano Banana 3](https://ai.google.dev/gemini-api/docs/models/gemini-nano-banana-3) (`gemini-nano-banana-3`, paid tier). `gemini-pro` uses the stable Nano Banana Pro (`gemini-3-pro-image`). The CLI accepts both current IDs and maps the retired preview IDs to their replacements. If your `.env` pins a retired preview ID in a `GEMINI_*_MODEL` override, remove the pin or update it to the corresponding current ID.
+
+OpenAI model choices are `gpt-image-2`, `gpt-image-2.5-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2.6-sunburst`, and `gpt-image-2.6-flare`. GPT Image 2.6 is the recommended OpenAI generation; `--complexity low|medium|high` sets how much it plans before rendering (provider default `high`, use `low` for focused edits). OpenAI image editing accepts multiple repeatable `-i` inputs.
 
 OpenAI size aliases map to concrete pixel sizes. For example, `1K + 16:9` maps to `1536x864`, and `4K + 16:9` maps to `3840x2160`.
 

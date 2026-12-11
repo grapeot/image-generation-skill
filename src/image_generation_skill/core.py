@@ -17,11 +17,16 @@ except ImportError:  # pragma: no cover - dependency is declared, kept for clear
     load_dotenv = None  # type: ignore[assignment]
 
 
+GEMINI_FLASH_MODEL = "gemini-nano-banana-3"
+GEMINI_PRO_MODEL = "gemini-3-pro-image"
+
 MODEL_ALIASES = {
-    "gemini-flash": "gemini-3.1-flash-image-preview",
-    "gemini-3.1-flash-image-preview": "gemini-3.1-flash-image-preview",
-    "gemini-pro": "gemini-3-pro-image-preview",
-    "gemini-3-pro-image-preview": "gemini-3-pro-image-preview",
+    "gemini-flash": GEMINI_FLASH_MODEL,
+    GEMINI_FLASH_MODEL: GEMINI_FLASH_MODEL,
+    "gemini-3.1-flash-image-preview": GEMINI_FLASH_MODEL,
+    "gemini-pro": GEMINI_PRO_MODEL,
+    GEMINI_PRO_MODEL: GEMINI_PRO_MODEL,
+    "gemini-3-pro-image-preview": GEMINI_PRO_MODEL,
     "gpt-image-2": "gpt-image-2",
     "gpt-image-2.5-flare": "gpt-image-2.5-flare",
     "gpt-image-2.5-sunburst": "gpt-image-2.5-sunburst",
@@ -81,6 +86,7 @@ class InlineDataLike(Protocol):
 class GeminiPartLike(Protocol):
     text: str | None
     inline_data: InlineDataLike | None
+    thought: bool | None
 
 
 class GeminiCandidateContentLike(Protocol):
@@ -289,7 +295,7 @@ def _resolve_generate_model(requested_model: str | None) -> tuple[str, str]:
     effective_choice = requested_model or _get_default_model_choice()
     normalized = _normalize_model_choice(effective_choice)
 
-    if normalized == "gemini-3.1-flash-image-preview":
+    if normalized == GEMINI_FLASH_MODEL:
         return (
             "gemini",
             os.environ.get(
@@ -297,7 +303,7 @@ def _resolve_generate_model(requested_model: str | None) -> tuple[str, str]:
                 os.environ.get("GEMINI_IMAGE_GENERATION_MODEL", normalized),
             ),
         )
-    if normalized == "gemini-3-pro-image-preview":
+    if normalized == GEMINI_PRO_MODEL:
         return ("gemini", os.environ.get("GEMINI_PRO_IMAGE_MODEL", normalized))
     return ("openai", os.environ.get("OPENAI_IMAGE_MODEL", normalized))
 
@@ -307,7 +313,7 @@ def _resolve_upscale_model(requested_model: str | None) -> tuple[str, str]:
     normalized = _normalize_model_choice(effective_choice)
     if normalized.startswith("gpt-image"):
         raise ValueError(f"--upscale is not supported with {normalized}")
-    if normalized == "gemini-3.1-flash-image-preview":
+    if normalized == GEMINI_FLASH_MODEL:
         return (
             "gemini",
             os.environ.get(
@@ -473,6 +479,8 @@ def _generate_gemini(
         parts_out: Sequence[GeminiPartLike] = content.parts if content and content.parts else ()
 
         for part in parts_out:
+            if part.thought:
+                continue
             if part.text:
                 print(part.text, end="", flush=True)
                 continue
@@ -630,7 +638,7 @@ def upscale(
         parts_out: Sequence[GeminiPartLike] = content.parts if content and content.parts else ()
 
         for part in parts_out:
-            if _save_image_part(part.inline_data, output_path):
+            if not part.thought and _save_image_part(part.inline_data, output_path):
                 return output_path
 
     return None
@@ -674,7 +682,7 @@ examples:
             "Model alias or exact id: gemini-flash, gemini-pro, gpt-image-2, "
             "gpt-image-2.5-flare, gpt-image-2.5-sunburst, "
             "gpt-image-2.6-flare, gpt-image-2.6-sunburst, "
-            "gemini-3.1-flash-image-preview, gemini-3-pro-image-preview"
+            f"{GEMINI_FLASH_MODEL}, {GEMINI_PRO_MODEL}"
         ),
     )
     _ = parser.add_argument("--upscale", action="store_true", help="Upscale one input image to 4K with Gemini")

@@ -93,7 +93,7 @@ generate-image --upscale -i input/small.jpg -o output/small_4k.jpg --aspect-rati
 
 ## Model And Size Controls
 
-Supported model aliases are `gemini-flash`, `gemini-pro`, `gpt-image-2`, `gpt-image-2.5-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2.6-sunburst`, and `gpt-image-2.6-flare`. Exact accepted IDs are `gemini-3.1-flash-image-preview`, `gemini-3-pro-image-preview`, and the same five GPT Image IDs.
+`gemini-flash` selects Nano Banana 3 (`gemini-nano-banana-3`, paid tier), and `gemini-pro` selects the stable Nano Banana Pro (`gemini-3-pro-image`). The CLI accepts both current IDs and maps the retired preview IDs to their replacements. For `GEMINI_*_MODEL` overrides in `.env`, remove or update any pins to the retired preview IDs. OpenAI choices are `gpt-image-2`, `gpt-image-2.5-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2.6-sunburst`, and `gpt-image-2.6-flare`.
 
 Environment variables can override model IDs: `IMAGE_GENERATION_MODEL`, `GEMINI_FLASH_IMAGE_MODEL`, `GEMINI_IMAGE_GENERATION_MODEL`, `GEMINI_PRO_IMAGE_MODEL`, `OPENAI_IMAGE_MODEL`, `GEMINI_IMAGE_UPSCALE_MODEL`, and `IMAGE_UPSCALE_MODEL`.
 

@@ -2,6 +2,11 @@
 
 ## Changelog
 
+### 2026-12-10
+
+- Migrated the Gemini aliases to [Google's replacements for the retired previews](https://ai.google.dev/gemini-api/docs/deprecations): Nano Banana 3 for `gemini-flash` and stable Nano Banana Pro for `gemini-pro`. Kept the existing streaming API, prompt-based upscale behavior, and OpenAI routing.
+- Verified 36 offline tests, including Gemini generation, editing, and upscale with SDK-typed mocked responses that include an intermediate thought image. CLI help and `basedpyright src tests` passed. No paid API calls were made.
+
 ### 2026-11-10
 
 - Verified against the live API with zero-cost invalid requests: `gpt-image-2.6-*` accepts quality `low|medium|high|auto` only (400 on `xhigh`/`max`), validates custom sizes with the same rules as 2.5, and accepts `complexity` `low|medium|high`. The OpenAI path now raises a clear error for `xhigh`/`max` on 2.6 before calling the API.
