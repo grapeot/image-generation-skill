@@ -20,7 +20,7 @@ Gemini credentials resolve from `GEMINI_API_KEY`, then `GOOGLE_API_KEY`, then op
 
 ## Provider Routing
 
-`gemini-flash` maps to `gemini-3.1-flash-image-preview`. `gemini-pro` maps to `gemini-3-pro-image-preview`. `gpt-image-2`, `gpt-image-2.5-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2.6-sunburst`, and `gpt-image-2.6-flare` map to OpenAI (Sunburst is precision-first, Flare is speed-first). Environment variables can override the concrete model IDs while the CLI keeps a small set of accepted public aliases.
+`gemini-flash` maps to `gemini-nano-banana-3`. `gemini-pro` maps to `gemini-3-pro-image`. `gpt-image-2`, `gpt-image-2.5-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2.6-sunburst`, and `gpt-image-2.6-flare` map to OpenAI (Sunburst is precision-first, Flare is speed-first). Environment variables can override the concrete model IDs while the CLI keeps a small set of accepted public aliases.
 
 OpenAI editing passes every repeatable `-i` input to a single `images.edit` call. GPT Image 2.5 and 2.6 accept multiple reference images natively, so the CLI imposes no single-input limit.
 

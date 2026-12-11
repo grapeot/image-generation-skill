@@ -9,6 +9,7 @@ from types import ModuleType, SimpleNamespace
 from typing import Any, NoReturn, Protocol, cast
 
 import pytest
+from google.genai import types
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "src"
@@ -30,6 +31,10 @@ class CoreModule(Protocol):
     def resolve_generate_model(self, requested_model: str | None) -> tuple[str, str]: ...
 
     def resolve_upscale_model(self, requested_model: str | None) -> tuple[str, str]: ...
+
+    def upscale(
+        self, image_path: str, output_path: str, aspect_ratio: str = "16:9", model: str | None = None
+    ) -> str | None: ...
 
     def map_size_for_openai(self, image_size: str, aspect_ratio: str | None) -> str: ...
 
@@ -93,16 +98,24 @@ def test_resolve_generate_model_defaults_to_gemini_flash(monkeypatch: pytest.Mon
     provider, model_id = core.resolve_generate_model(None)
 
     assert provider == "gemini"
-    assert model_id == "gemini-3.1-flash-image-preview"
+    assert model_id == "gemini-nano-banana-3"
 
 
-def test_resolve_generate_model_supports_exact_ids(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("IMAGE_GENERATION_MODEL", raising=False)
-
-    provider, model_id = core.resolve_generate_model("gemini-3-pro-image-preview")
-
-    assert provider == "gemini"
-    assert model_id == "gemini-3-pro-image-preview"
+@pytest.mark.parametrize(
+    ("choices", "expected"),
+    [
+        (("gemini-flash", "gemini-nano-banana-3", "gemini-3.1-flash-image-preview"), "gemini-nano-banana-3"),
+        (("gemini-pro", "gemini-3-pro-image", "gemini-3-pro-image-preview"), "gemini-3-pro-image"),
+    ],
+)
+def test_gemini_selectors_resolve_for_generation_and_upscale(
+    choices: tuple[str, ...], expected: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("GEMINI_FLASH_IMAGE_MODEL", "GEMINI_IMAGE_GENERATION_MODEL", "GEMINI_PRO_IMAGE_MODEL", "GEMINI_IMAGE_UPSCALE_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    for choice in choices:
+        assert core.resolve_generate_model(choice) == ("gemini", expected)
+        assert core.resolve_upscale_model(choice) == ("gemini", expected)
 
 
 def test_resolve_generate_model_supports_gpt_image_2(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -129,6 +142,51 @@ def test_resolve_upscale_model_rejects_gpt(monkeypatch: pytest.MonkeyPatch) -> N
 
     with pytest.raises(ValueError, match="not supported"):
         _ = core.resolve_upscale_model("gpt-image-2")
+
+
+@pytest.mark.parametrize("operation", ["generate", "edit", "upscale"])
+def test_nano_banana_stream_saves_final_image(
+    operation: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("image_generation_skill.core.load_env_file_if_present", lambda: None)
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
+    for name in ("GEMINI_FLASH_IMAGE_MODEL", "GEMINI_IMAGE_GENERATION_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    source = tmp_path / "source.png"
+    _ = source.write_bytes(b"reference image")
+    output = tmp_path / "output.png"
+    image_size = "4K" if operation == "upscale" else "2K"
+
+    def stream(*, model: str, contents: dict[str, Any], config: types.GenerateContentConfig) -> list[types.GenerateContentResponse]:
+        assert model == "gemini-nano-banana-3"
+        assert config.image_config == types.ImageConfig(image_size=image_size, aspect_ratio="16:9")
+        assert set(config.response_modalities or []) == {"IMAGE", "TEXT"}
+        parts = contents["parts"]
+        assert parts[0]["text"]
+        assert parts[1:] == ([] if operation == "generate" else [
+            {"inline_data": {"data": b"reference image", "mime_type": "image/png"}}
+        ])
+        return [
+            types.GenerateContentResponse(candidates=[types.Candidate(content=types.Content(parts=[part]))])
+            for part in (
+                types.Part(thought=True, inline_data=types.Blob(data=b"draft", mime_type="image/png")),
+                types.Part.from_bytes(data=b"final image", mime_type="image/png"),
+            )
+        ]
+
+    fake_client = SimpleNamespace(models=SimpleNamespace(generate_content_stream=stream))
+    monkeypatch.setattr("google.genai.Client", lambda **_kwargs: fake_client)
+    if operation == "upscale":
+        result = core.upscale(str(source), str(output), "16:9", "gemini-flash")
+    else:
+        result = core.generate(
+            "A circle", [str(source)] if operation == "edit" else None,
+            str(output), image_size, "16:9", "gemini-flash",
+        )
+
+    assert result == str(output)
+    assert output.read_bytes() == b"final image"
+    assert not (tmp_path / "output_1.png").exists()
 
 
 @pytest.mark.parametrize(
@@ -190,7 +248,7 @@ def test_validate_args_rejects_upscale_with_gpt() -> None:
 
 def test_validate_args_accepts_exact_model_id() -> None:
     parser = _build_parser()
-    args = parser.parse_args(["-p", "test", "-m", "gemini-3.1-flash-image-preview"])
+    args = parser.parse_args(["-p", "test", "-m", "gemini-nano-banana-3"])
 
     _ = core.validate_args(parser, args)
 
